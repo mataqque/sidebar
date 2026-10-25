@@ -33,6 +33,23 @@ export interface SidebarProps {
 }
 
 /**
+ * Ancho del panel visible.
+ *
+ * Antes de resolver, `isCollapsed` es el valor por defecto del SSR (expandido),
+ * que en móvil es un menú abierto tapando la página. En ese frame el panel se
+ * queda en rail por debajo de `lg` y solo se expande por encima, donde es
+ * columna: así el primer paint acierta sin saber el viewport, y al resolverse a
+ * colapsado en móvil el ancho no cambia y no hay animación de cierre.
+ */
+function panelWidthClasses(isCollapsed: boolean, isResolved: boolean): string {
+  if (isCollapsed) return "w-[var(--sb-width-collapsed)]";
+  if (!isResolved) {
+    return "w-[var(--sb-width-collapsed)] overflow-hidden lg:w-[var(--sb-width)] lg:overflow-visible";
+  }
+  return "w-[var(--sb-width)] max-w-[85vw] shadow-[var(--sb-flyout-shadow)] lg:max-w-none lg:shadow-none";
+}
+
+/**
  * Panel lateral del dashboard.
  *
  * La composición es por **slots**: la librería aporta la estructura, el colapso y
@@ -66,7 +83,7 @@ export function Sidebar({
   menuLabel,
   onSelect,
 }: SidebarProps) {
-  const { isCollapsed } = useSidebar();
+  const { isCollapsed, isResolved } = useSidebar();
 
   // Solo se separan los bloques presentes: un sidebar sin perfil no debe mostrar
   // dos filetes pegados donde debería haber uno.
@@ -120,9 +137,7 @@ export function Sidebar({
           "absolute inset-y-0 left-0 flex flex-col ",
           "bg-[var(--sb-surface)]",
           "transition-[width] duration-[var(--sb-duration,260ms)]",
-          isCollapsed
-            ? "w-[var(--sb-width-collapsed)]"
-            : "w-[var(--sb-width)] max-w-[85vw] shadow-[var(--sb-flyout-shadow)] lg:max-w-none lg:shadow-none",
+          panelWidthClasses(isCollapsed, isResolved),
         )}
       >
         {/*

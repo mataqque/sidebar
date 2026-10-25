@@ -69,7 +69,8 @@ function readPersisted(key: string): boolean | null {
  * La preferencia persistida se aplica **después del montaje**, no en el
  * inicializador de `useState`: leer `localStorage` durante el render rompería la
  * hidratación (el servidor no puede conocer ese valor). El coste es un frame con
- * el estado por defecto, a cambio de HTML consistente.
+ * el estado por defecto, a cambio de HTML consistente. Ese frame lo publica
+ * `isResolved` para que el panel no lo pinte como un menú abierto en móvil.
  *
  * Lo mismo vale para el ancho de pantalla, y por eso el arranque colapsado en
  * móvil también es un efecto: el servidor no sabe cuánto mide el viewport. Quién
@@ -88,6 +89,9 @@ export function SidebarProvider({
 	const isControlled = collapsed !== undefined;
 	const [internalCollapsed, setInternalCollapsed] = useState(defaultCollapsed);
 	const isCollapsed = isControlled ? collapsed : internalCollapsed;
+	const [hasMounted, setHasMounted] = useState(false);
+	// En modo controlado el consumidor ya decidió el estado: no hay nada que resolver.
+	const isResolved = isControlled || hasMounted;
 
 	const currentPath = navigation.useCurrentPath();
 
@@ -98,6 +102,7 @@ export function SidebarProvider({
 	 * es una columna que empuja.
 	 */
 	useEffect(() => {
+		setHasMounted(true);
 		if (isControlled) return;
 
 		if (!window.matchMedia(`(min-width: ${expandBreakpoint}px)`).matches) {
@@ -138,8 +143,8 @@ export function SidebarProvider({
 	}, [currentPath, isControlled, expandBreakpoint]);
 
 	const value = useMemo<SidebarContextValue>(
-		() => ({ isCollapsed, setCollapsed, toggleCollapsed: () => setCollapsed(!isCollapsed), currentPath, navigation, chevron }),
-		[isCollapsed, setCollapsed, currentPath, navigation, chevron]
+		() => ({ isCollapsed, isResolved, setCollapsed, toggleCollapsed: () => setCollapsed(!isCollapsed), currentPath, navigation, chevron }),
+		[isCollapsed, isResolved, setCollapsed, currentPath, navigation, chevron]
 	);
 
 	return <SidebarContextProvider value={value}>{children}</SidebarContextProvider>;
