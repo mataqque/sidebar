@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 
 import { cn } from '../lib/cn';
 import { smoothScrollTo } from '../lib/smoothScroll';
@@ -16,6 +16,8 @@ export interface SidebarScrollProps {
 	offsetRight?: number;
 	/** Margen vertical del scrollbar. */
 	offsetY?: number;
+	/** Espacio que el contenido deja libre a la derecha cuando hay scroll. Por defecto, el ancho del thumb más su margen a cada lado. */
+	gutter?: number;
 	/** Scroll suave en JS para el wheel y los saltos del track. */
 	smooth?: boolean;
 	smoothDuration?: number;
@@ -39,6 +41,18 @@ const wheelEasing = (t: number) => 1 - Math.pow(1 - t, 3);
 
 /** Alto mínimo del thumb para que siga siendo agarrable en listas muy largas. */
 const MIN_THUMB_HEIGHT = 30;
+
+/**
+ * Margen, en px, desde el que se considera que el scroll ya no está en el
+ * extremo. Absorbe el redondeo subpixel de `scrollTop`, que en pantallas con
+ * DPR fraccional se queda en 0.5 del final y dejaría la sombra encendida.
+ */
+const EDGE_EPSILON = 1;
+
+/** Enciende o apaga una sombra de borde escribiendo en el nodo, sin pasar por React. */
+function setEdgeShadow(node: HTMLDivElement | null, visible: boolean) {
+	if (node) node.style.opacity = visible ? '1' : '0';
+}
 
 /** Medidas del contenedor. Solo cambian al redimensionar o al cambiar el contenido. */
 interface ScrollMetrics {
@@ -67,6 +81,14 @@ const EMPTY_METRICS: ScrollMetrics = { scrollHeight: 0, clientHeight: 0, maxScro
  * cachean y solo se recalculan al redimensionar o mutar el contenido, de modo que
  * el camino de scroll lee únicamente `scrollTop`; y el movimiento va por
  * `transform` en vez de `top`, que dispararía layout en cada frame.
+ *
+ * **Por debajo de `lg` no hay barra, hay sombras.** En móvil el scroll es táctil
+ * y el carril solo resta ancho a un rail que ya es estrecho, así que se oculta y
+ * el contenido recupera su hueco. Lo que se pierde —saber que queda lista— lo
+ * devuelven dos sombras en los extremos, que se encienden solo mientras queda
+ * contenido en esa dirección. Son un fundido al color del panel, no una sombra
+ * oscura: sobre el fondo del sidebar una franja negra se lee como un corte. Siguen el mismo camino que el thumb: escritura
+ * directa en el nodo desde el handler de scroll.
  */
 export function SidebarScroll({
 	children,
@@ -76,13 +98,17 @@ export function SidebarScroll({
 	trackClassName,
 	offsetRight = 4,
 	offsetY = 4,
+	gutter,
 	smooth = true,
 	smoothDuration = 350,
 	contentClassName,
 }: SidebarScrollProps) {
 	const containerRef = useRef<HTMLDivElement>(null);
+	const contentRef = useRef<HTMLDivElement>(null);
 	const thumbRef = useRef<HTMLDivElement>(null);
 	const trackRef = useRef<HTMLDivElement>(null);
+	const topShadowRef = useRef<HTMLDivElement>(null);
+	const bottomShadowRef = useRef<HTMLDivElement>(null);
 	const metricsRef = useRef<ScrollMetrics>(EMPTY_METRICS);
 
 	// Scroll suave: destino acumulado del wheel + cancelador del rAF en curso.
@@ -113,6 +139,21 @@ export function SidebarScroll({
 		thumb.style.transform = `translate3d(-50%, ${top}px, 0)`;
 	}, []);
 
+	/** Muestra cada sombra de borde solo si queda contenido por ese lado. */
+	const syncEdgeShadows = useCallback(() => {
+		const container = containerRef.current;
+		if (!container) return;
+		const { maxScroll } = metricsRef.current;
+		const { scrollTop } = container;
+		setEdgeShadow(topShadowRef.current, maxScroll > 0 && scrollTop > EDGE_EPSILON);
+		setEdgeShadow(bottomShadowRef.current, maxScroll > 0 && scrollTop < maxScroll - EDGE_EPSILON);
+	}, []);
+
+	const syncScrollIndicators = useCallback(() => {
+		syncThumbPosition();
+		syncEdgeShadows();
+	}, [syncThumbPosition, syncEdgeShadows]);
+
 	/** Recalcula las medidas. Caro: solo en resize y en cambios de contenido. */
 	const measure = useCallback(() => {
 		const container = containerRef.current;
@@ -123,6 +164,7 @@ export function SidebarScroll({
 		setIsScrollable(previous => (previous === scrollable ? previous : scrollable));
 		if (!scrollable) {
 			metricsRef.current = EMPTY_METRICS;
+			syncEdgeShadows();
 			return;
 		}
 
@@ -138,8 +180,8 @@ export function SidebarScroll({
 
 		const thumb = thumbRef.current;
 		if (thumb) thumb.style.height = `${thumbHeight}px`;
-		syncThumbPosition();
-	}, [offsetY, syncThumbPosition]);
+		syncScrollIndicators();
+	}, [offsetY, syncEdgeShadows, syncScrollIndicators]);
 
 	// El thumb se monta con el `isScrollable` ya resuelto, así que las medidas y la
 	// posición inicial se aplican antes del primer paint: sin salto visible.
@@ -150,9 +192,9 @@ export function SidebarScroll({
 	useEffect(() => {
 		const container = containerRef.current;
 		if (!container) return;
-		container.addEventListener('scroll', syncThumbPosition, { passive: true });
-		return () => container.removeEventListener('scroll', syncThumbPosition);
-	}, [syncThumbPosition]);
+		container.addEventListener('scroll', syncScrollIndicators, { passive: true });
+		return () => container.removeEventListener('scroll', syncScrollIndicators);
+	}, [syncScrollIndicators]);
 
 	// Wheel con easing en JS. En los extremos no se hace `preventDefault` para que
 	// el scroll siga propagando al contenedor padre.
@@ -190,6 +232,11 @@ export function SidebarScroll({
 		const resizeObserver = new ResizeObserver(measure);
 		const mutationObserver = new MutationObserver(measure);
 		resizeObserver.observe(container);
+		// El contenido puede crecer sin que cambie el DOM ni el alto del contenedor
+		// —un grupo que se despliega animando `grid-template-rows`—, así que se
+		// observa también su alto. Dispara en cada frame de la transición y el
+		// thumb aparece en cuanto el contenido deja de caber.
+		if (contentRef.current) resizeObserver.observe(contentRef.current);
 		mutationObserver.observe(container, { childList: true, subtree: true });
 		return () => {
 			resizeObserver.disconnect();
@@ -257,18 +304,41 @@ export function SidebarScroll({
 		// había un segundo contenedor con scroll, y ese sí enseñaba la barra nativa
 		// del navegador junto a la propia.
 		<div className={cn('group/scroll relative z-10 overflow-hidden', className)}>
-			<div ref={containerRef} className={cn('h-full w-full overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', contentClassName)}>
-				{children}
+			{/* Con scroll, el contenido deja libre el carril del track: si no, el track
+			    (absoluto) pisa el borde derecho de las filas. Solo desde `lg`, que es
+			    donde hay track; va por variable porque un `style` inline no admite
+			    breakpoints. */}
+			<div
+				ref={containerRef}
+				className={cn(
+					'h-full w-full overflow-y-auto overflow-x-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+					isScrollable && 'lg:pr-[var(--sb-scroll-gutter)]',
+					contentClassName
+				)}
+				style={isScrollable ? ({ '--sb-scroll-gutter': `${gutter ?? thumbWidth + offsetRight * 2}px` } as CSSProperties) : undefined}
+			>
+				<div ref={contentRef}>{children}</div>
 			</div>
+
+			<div
+				ref={topShadowRef}
+				aria-hidden
+				className='pointer-events-none absolute inset-x-0 top-0 z-20 h-[var(--sb-scroll-shadow-size)] bg-[linear-gradient(to_bottom,var(--sb-scroll-shadow,var(--sb-surface)),transparent)] opacity-0 transition-opacity duration-[var(--sb-duration-fast,130ms)] lg:hidden'
+			/>
+			<div
+				ref={bottomShadowRef}
+				aria-hidden
+				className='pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[var(--sb-scroll-shadow-size)] bg-[linear-gradient(to_top,var(--sb-scroll-shadow,var(--sb-surface)),transparent)] opacity-0 transition-opacity duration-[var(--sb-duration-fast,130ms)] lg:hidden'
+			/>
 
 			{isScrollable && (
 				<div
 					ref={trackRef}
-					className={cn('absolute right-0 top-0 z-50 opacity-90 transition-opacity duration-[var(--sb-duration-fast,130ms)] group-hover/scroll:opacity-100', trackClassName)}
+					className={cn('absolute right-0 top-0 z-50 hidden opacity-90 lg:block transition-opacity duration-[var(--sb-duration-fast,130ms)] group-hover/scroll:opacity-100', trackClassName)}
 					style={{ width: thumbWidth, top: offsetY, bottom: offsetY, right: offsetRight }}
 					onClick={handleTrackClick}
 				>
-					<div className={cn('absolute inset-0 rounded-full bg-[var(--sb-scroll-track)] transition-opacity duration-100', isDragging ? 'opacity-100' : 'opacity-20')} />
+					<div className='absolute inset-0 rounded-full bg-[var(--sb-scroll-track)]' />
 					<div
 						ref={thumbRef}
 						className={cn(

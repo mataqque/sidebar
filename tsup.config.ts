@@ -13,13 +13,21 @@ import { defineConfig } from 'tsup';
  * Los `.d.ts` no salen de aquí sino de `tsc` (ver `tsconfig.build.json`): el
  * generador de tipos de tsup asume un bundle y no acompaña a `bundle: false`.
  */
-export default defineConfig({
+export default defineConfig(options => ({
 	entry: ['src/**/*.ts', 'src/**/*.tsx'],
 	outDir: 'dist',
 	format: ['esm', 'cjs'],
 	bundle: false,
 	dts: false,
-	clean: true,
+	// En watch NO se limpia: `clean` vacía `dist/` antes de cada rebuild, y el
+	// consumidor —que resuelve por symlink contra esta carpeta— se queda unos
+	// milisegundos sin módulos. Turbopack cachea ese fallo de resolución y ya no
+	// reintenta, así que un guardado rompía el dev server hasta reiniciarlo.
+	clean: !options.watch,
+	// `tokens.css` no lo emite tsup sino `copyStyles`, y el subpath
+	// `@mataqque/sidebar/styles.css` tiene que existir tras CADA build, no solo
+	// tras el `yarn build` completo.
+	onSuccess: 'node scripts/copyStyles.mjs',
 	sourcemap: true,
 	target: 'es2020',
 	// esm → `.mjs`, cjs → `.js`. Sin bundle nadie reescribe los specifiers
@@ -27,4 +35,4 @@ export default defineConfig({
 	// bundler del consumidor. La extensión explícita evita que Node lea el ESM
 	// como CommonJS al no haber `"type": "module"`.
 	outExtension: ({ format }) => ({ js: format === 'esm' ? '.mjs' : '.js' }),
-});
+}));

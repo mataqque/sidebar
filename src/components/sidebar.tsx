@@ -158,7 +158,10 @@ export function Sidebar({
               {/* Sin filete, el aire tiene que venir de algún sitio: si no, marca,
 							    perfil y bloque propio del consumidor quedan pegados. */}
               {index > 0 && !hasSeparator && (
-                <div aria-hidden className="h-1 shrink-0" />
+                <div
+                  aria-hidden
+                  className="h-[1px] shrink-0 bg-[var(--sb-separator)]"
+                />
               )}
               {section.node}
             </Fragment>

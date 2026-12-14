@@ -40,21 +40,33 @@ export function SidebarMenuGroup({ item, isOpen, onToggle, isCollapsed, hasActiv
 		hasActiveChild ? 'text-[color:var(--sb-accent)]' : 'text-[color:var(--sb-fg-muted)] group-hover/btn:text-[color:var(--sb-fg)]'
 	);
 
+	// Cerrar borra también las coordenadas. `isOpen` lo comparte el acordeón y el
+	// menú lo pone a `true` solo al navegar al grupo de la ruta actual: si las
+	// coordenadas sobrevivían, elegir un hijo cerraba el flyout y, al llegar a la
+	// página, volvía a abrirse sin que nadie lo pidiera. Solo un click lo abre.
+	const dismissFlyout = useCallback(() => {
+		setFlyout(null);
+		if (isOpen) onToggle();
+	}, [isOpen, onToggle]);
+
+	// Colapsado, el click decide por lo que se ve, no por `isOpen`: tras navegar el
+	// grupo activo queda `isOpen` sin flyout visible, y alternar `isOpen` hacía que
+	// el primer toque solo lo cerrara y hiciera falta un segundo para abrir.
 	const handleClick = () => {
-		if (isCollapsed && buttonRef.current) {
-			const rect = buttonRef.current.getBoundingClientRect();
-			setFlyout({ top: rect.top, left: rect.right + 8 });
-		}
-		onToggle();
+		if (!isCollapsed || !buttonRef.current) return onToggle();
+		if (showFlyout) return dismissFlyout();
+		const rect = buttonRef.current.getBoundingClientRect();
+		setFlyout({ top: rect.top, left: rect.right + 8 });
+		if (!isOpen) onToggle();
 	};
 
 	// Cerrar el flyout devuelve el foco al disparador: sin esto, `Escape` o un
 	// click fuera desmontaban el panel y el foco caía al `<body>`, dejando la
 	// navegación por teclado en el principio del documento.
 	const closeFlyout = useCallback(() => {
-		onToggle();
+		dismissFlyout();
 		buttonRef.current?.focus();
-	}, [onToggle]);
+	}, [dismissFlyout]);
 
 	// El panel es `position: fixed` con coordenadas tomadas del botón, así que
 	// scroll y resize lo dejan obsoleto. Antes eso lo cerraba, y el efecto era que
@@ -73,7 +85,7 @@ export function SidebarMenuGroup({ item, isOpen, onToggle, isCollapsed, hasActiv
 				if (!trigger) return;
 				const rect = trigger.getBoundingClientRect();
 				if (rect.bottom <= 0 || rect.top >= window.innerHeight) {
-					onToggle();
+					dismissFlyout();
 					return;
 				}
 				setFlyout({ top: rect.top, left: rect.right + 8 });
@@ -83,7 +95,7 @@ export function SidebarMenuGroup({ item, isOpen, onToggle, isCollapsed, hasActiv
 		const closeOnOutside = (event: MouseEvent) => {
 			const target = event.target as HTMLElement | null;
 			if (buttonRef.current?.contains(target) || target?.closest('[data-sidebar-flyout]')) return;
-			onToggle();
+			dismissFlyout();
 		};
 
 		document.addEventListener('mousedown', closeOnOutside);
@@ -95,7 +107,7 @@ export function SidebarMenuGroup({ item, isOpen, onToggle, isCollapsed, hasActiv
 			window.removeEventListener('scroll', reposition, true);
 			window.removeEventListener('resize', reposition);
 		};
-	}, [showFlyout, onToggle]);
+	}, [showFlyout, dismissFlyout]);
 
 	return (
 		<li>

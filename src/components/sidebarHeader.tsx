@@ -26,9 +26,9 @@ export interface SidebarHeaderProps {
  */
 function CollapseIcon({ collapsed }: { collapsed: boolean }) {
   if (collapsed) {
-    return <ArrowLeftFromLine className="rotate-180" />;
+    return <ArrowLeftFromLine className="w-4 aspect-square" />;
   }
-  return <ArrowRightFromLine />;
+  return <ArrowRightFromLine className="w-4 aspect-square" />;
 }
 
 /**

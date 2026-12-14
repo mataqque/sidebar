@@ -69,9 +69,14 @@
 	--sb-badge-fg: #ffffff;
 
 	/* Scrollbar propio */
-	--sb-scroll-track: transparent;
+	--sb-scroll-track: rgb(0 0 0 / 0.06);
 	--sb-scroll-thumb: rgb(107 114 128 / 0.55);
 	--sb-scroll-thumb-active: rgb(75 85 99 / 0.9);
+	/* Fundido de los extremos que sustituye a la barra por debajo de `lg`. Su
+	   color es el de la superficie salvo que se defina `--sb-scroll-shadow`: no
+	   se declara aquí porque un `var(--sb-surface)` en `:root` se resolvería con
+	   la superficie clara y no seguiría al tema oscuro. */
+	--sb-scroll-shadow-size: 28px;
 
 	/* Superficies del navegador: selección y caret salen del tema, no del
 	   default del user agent. */
@@ -102,6 +107,7 @@
 	--sb-flyout-border: rgb(255 255 255 / 0.1);
 	--sb-flyout-shadow: 0 16px 34px -10px rgb(0 0 0 / 0.6), 0 6px 12px -6px rgb(0 0 0 / 0.45);
 
+	--sb-scroll-track: rgb(255 255 255 / 0.1);
 	--sb-scroll-thumb: rgb(255 255 255 / 0.32);
 	--sb-scroll-thumb-active: rgb(255 255 255 / 0.6);
 
