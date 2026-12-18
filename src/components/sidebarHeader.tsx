@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { cn } from "../lib/cn";
 import { SIDEBAR_FOCUS_CLASS } from "./primitives";
 import { useSidebar } from "./sidebarContext";
-import { ArrowLeftFromLine, ArrowRightFromLine } from "lucide-react";
+import { SquareArrowLeftEnter, SquareArrowRightExit } from "lucide-react";
 
 export interface SidebarHeaderProps {
   /** Marca del proyecto. Se oculta al colapsar para dejar sitio al botón. */
@@ -16,19 +16,14 @@ export interface SidebarHeaderProps {
 }
 
 /**
- * Icono de panel lateral: un marco con la columna del sidebar marcada. Sustituye
- * al chevron doble, que a 16px se leía como un «avance rápido» de reproductor y
- * no como «esto pliega un panel».
- *
- * El relleno de la columna es el que comunica el estado —sólida cuando el panel
- * está abierto, vacía cuando está plegado—, así que el icono no necesita girar
- * ni cambiar de forma entre estados.
+ * Icono del botón de colapso: un marco con la flecha a la derecha. Plegar la
+ * mete en el marco (`square-arrow-left-enter`); desplegar la saca hacia fuera
+ * (`square-arrow-right-exit`), la misma figura invertida, para que los dos
+ * estados se lean como el mismo control.
  */
 function CollapseIcon({ collapsed }: { collapsed: boolean }) {
-  if (collapsed) {
-    return <ArrowLeftFromLine className="w-4 aspect-square" />;
-  }
-  return <ArrowRightFromLine className="w-4 aspect-square" />;
+  const Icon = collapsed ? SquareArrowRightExit : SquareArrowLeftEnter;
+  return <Icon aria-hidden className="w-4 aspect-square" />;
 }
 
 /**
