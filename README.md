@@ -4,11 +4,17 @@ Sidebar de dashboard para React 18/19. Menú declarativo por **contribuciones** 
 
 ## Instalación
 
-Se distribuye como dependencia git y **se publica compilada**: el `prepare` del paquete construye `dist/` durante la instalación, así que llega lista para usar y no hace falta que tu bundler procese TS/JSX de `node_modules`.
+Se distribuye como dependencia git y **se publica compilada**: cada tag lleva su `dist/`, así que llega lista para usar y no hace falta que tu bundler procese TS/JSX de `node_modules`.
 
 ```bash
-npm i "@mataqque/sidebar@github:mataqque/sidebar#v0.4.0"
+yarn add "@mataqque/sidebar@github:mataqque/sidebar#v0.4.2"
 ```
+
+Con `github:` y no con `git+https:`: así yarn descarga el tag tal cual. Con `git+https:` lo vuelve a compilar con un `yarn install` anidado, que choca con el principal en la caché y hace fallar la instalación.
+
+### Publicar una versión
+
+Sube `version` en `package.json`, commitea y ejecuta `scripts/release.sh`: compila en una copia aparte y crea el tag con `dist/` dentro. Luego, `git push origin vX.Y.Z`. **No crees el tag a mano**: saldría sin `dist/`.
 
 ### Desarrollo contra una copia local
 
@@ -258,6 +264,6 @@ interface NavigationAdapter {
 
 ## Notas de diseño
 
-- **Se distribuye compilada**: `prepare` construye `dist/` al instalar, así que el consumidor no necesita `transpilePackages` ni un bundler que entienda TS/JSX de `node_modules`, y `dist/` no se versiona (no puede desincronizarse de `src/`). El build es **archivo a archivo** (`bundle: false` en `tsup.config.ts`): los 12 módulos con `"use client"` son el límite servidor/cliente de Next, y bundlear colapsaría esas directivas en la del entrypoint.
+- **Se distribuye compilada**: `scripts/release.sh` mete `dist/` en el tag, así que el consumidor no necesita `transpilePackages` ni un bundler que entienda TS/JSX de `node_modules`, y `dist/` no está en la rama (no puede desincronizarse de `src/`). El build es **archivo a archivo** (`bundle: false` en `tsup.config.ts`): los 12 módulos con `"use client"` son el límite servidor/cliente de Next, y bundlear colapsaría esas directivas en la del entrypoint.
 - `buildSidebarMenu`, `activePluginContributions`, `isItemActive` y `findActiveGroupIds` son **puras**: no leen `process.env`, ni globals, ni el router. El entorno y el modelo de roles entran por parámetro.
 - El colapso persistido se aplica **tras el montaje**, nunca en el inicializador de `useState`: leer `localStorage` en render rompe la hidratación.
