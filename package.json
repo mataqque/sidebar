@@ -1,6 +1,6 @@
 {
 	"name": "@mataqque/sidebar",
-	"version": "0.4.2",
+	"version": "0.4.3",
 	"description": "Sidebar de dashboard para React/Next: menú por contribuciones (core + plugins), colapsable con flyout y theming por tokens CSS.",
 	"license": "MIT",
 	"repository": {
@@ -21,6 +21,9 @@
 		"dist",
 		"README.md"
 	],
+	"publishConfig": {
+		"registry": "https://npm.pkg.github.com"
+	},
 	"types": "./dist/index.d.ts",
 	"main": "./dist/index.js",
 	"exports": {

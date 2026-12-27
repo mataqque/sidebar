@@ -1,0 +1,56 @@
+name: Publicar
+
+# Compila y publica en GitHub Packages cuando `version` de package.json es nueva.
+# Con la misma versión solo comprueba que compila.
+on:
+  push:
+    branches: [master]
+
+permissions:
+  contents: write # la etiqueta vX.Y.Z
+  packages: write
+
+concurrency:
+  group: publish
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://npm.pkg.github.com
+          scope: '@mataqque'
+
+      # Sin scripts: `prepare` compilaría aquí, y ya se compila abajo.
+      - name: Instalar dependencias
+        run: yarn install --frozen-lockfile --ignore-scripts
+
+      - name: Comprobar tipos
+        run: yarn type-check
+
+      - name: Compilar
+        run: yarn build
+
+      - name: ¿Es una versión nueva?
+        id: version
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if npm view "@mataqque/sidebar@$version" version > /dev/null 2>&1; then new=false; else new=true; fi
+          echo "v$version, nueva: $new"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          echo "new=$new" >> "$GITHUB_OUTPUT"
+
+      - name: Publicar en GitHub Packages
+        if: steps.version.outputs.new == 'true'
+        run: npm publish --ignore-scripts
+
+      - name: Crear la etiqueta
+        if: steps.version.outputs.new == 'true'
+        run: git tag "${{ steps.version.outputs.tag }}" && git push origin "${{ steps.version.outputs.tag }}"

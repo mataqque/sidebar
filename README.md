@@ -4,28 +4,38 @@ Sidebar de dashboard para React 18/19. Menú declarativo por **contribuciones** 
 
 ## Instalación
 
-Se distribuye como dependencia git y **se publica compilada**: cada tag lleva su `dist/`, así que llega lista para usar y no hace falta que tu bundler procese TS/JSX de `node_modules`.
+Se publica **compilada** en [GitHub Packages](https://github.com/mataqque/sidebar/pkgs/npm/sidebar): llega lista para usar y no hace falta que tu bundler procese TS/JSX de `node_modules`.
 
-```bash
-yarn add "@mataqque/sidebar@github:mataqque/sidebar#v0.4.2"
+GitHub Packages pide un token para instalar, aunque el paquete sea público. En tu proyecto, un `.npmrc` que diga dónde está:
+
+```ini
+@mataqque:registry=https://npm.pkg.github.com
 ```
 
-Con `github:` y no con `git+https:`: así yarn descarga el tag tal cual. Con `git+https:` lo vuelve a compilar con un `yarn install` anidado, que choca con el principal en la caché y hace fallar la instalación.
+Y en tu `~/.npmrc`, nunca en el repositorio, un token clásico de GitHub con permiso `read:packages`:
+
+```ini
+//npm.pkg.github.com/:_authToken=TU_TOKEN
+```
+
+```bash
+yarn add @mataqque/sidebar --exact
+```
 
 ### Publicar una versión
 
-Sube `version` en `package.json`, commitea y ejecuta `scripts/release.sh`: compila en una copia aparte y crea el tag con `dist/` dentro. Luego, `git push origin vX.Y.Z`. **No crees el tag a mano**: saldría sin `dist/`.
+Sube `version` en `package.json` y haz push a `master`. La acción [`publish.yml`](.github/workflows/publish.yml) compila, publica el paquete y crea la etiqueta `vX.Y.Z`. Con una versión ya publicada solo comprueba que compila.
 
 ### Desarrollo contra una copia local
 
-Para iterar en el diseño sin pasar por commit → tag → push → reinstalar, enlaza la carpeta. `yarn link` crea un **symlink**: no toca `package.json` ni `yarn.lock`, así que CI y producción siguen usando el tag de git.
+Para iterar en el diseño sin publicar una versión por cada cambio, enlaza la carpeta. `yarn link` crea un **symlink**: no toca `package.json` ni `yarn.lock`, así que CI y producción siguen usando el paquete publicado.
 
 ```bash
 cd ../sidebar-ui && yarn link          # una vez, registra el paquete
 cd ../mi-app     && yarn link @mataqque/sidebar
 ```
 
-Para volver al tag: `yarn unlink @mataqque/sidebar && yarn install --check-files`.
+Para volver al paquete publicado: `yarn unlink @mataqque/sidebar && yarn install --check-files`.
 
 > No uses `file:../sidebar-ui`: yarn **copia** la carpeta con su `node_modules` dentro, duplicando React.
 
@@ -264,6 +274,6 @@ interface NavigationAdapter {
 
 ## Notas de diseño
 
-- **Se distribuye compilada**: `scripts/release.sh` mete `dist/` en el tag, así que el consumidor no necesita `transpilePackages` ni un bundler que entienda TS/JSX de `node_modules`, y `dist/` no está en la rama (no puede desincronizarse de `src/`). El build es **archivo a archivo** (`bundle: false` en `tsup.config.ts`): los 12 módulos con `"use client"` son el límite servidor/cliente de Next, y bundlear colapsaría esas directivas en la del entrypoint.
+- **Se distribuye compilada**: la acción de GitHub publica `dist/`, así que el consumidor no necesita `transpilePackages` ni un bundler que entienda TS/JSX de `node_modules`, y `dist/` no está en la rama (no puede desincronizarse de `src/`). El build es **archivo a archivo** (`bundle: false` en `tsup.config.ts`): los 12 módulos con `"use client"` son el límite servidor/cliente de Next, y bundlear colapsaría esas directivas en la del entrypoint.
 - `buildSidebarMenu`, `activePluginContributions`, `isItemActive` y `findActiveGroupIds` son **puras**: no leen `process.env`, ni globals, ni el router. El entorno y el modelo de roles entran por parámetro.
 - El colapso persistido se aplica **tras el montaje**, nunca en el inicializador de `useState`: leer `localStorage` en render rompe la hidratación.
