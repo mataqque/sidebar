@@ -4,19 +4,7 @@ Sidebar de dashboard para React 18/19. Menú declarativo por **contribuciones** 
 
 ## Instalación
 
-Se publica **compilada** en [GitHub Packages](https://github.com/mataqque/sidebar/pkgs/npm/sidebar): llega lista para usar y no hace falta que tu bundler procese TS/JSX de `node_modules`.
-
-GitHub Packages pide un token para instalar, aunque el paquete sea público. En tu proyecto, un `.npmrc` que diga dónde está:
-
-```ini
-@mataqque:registry=https://npm.pkg.github.com
-```
-
-Y en tu `~/.npmrc`, nunca en el repositorio, un token clásico de GitHub con permiso `read:packages`:
-
-```ini
-//npm.pkg.github.com/:_authToken=TU_TOKEN
-```
+Se publica **compilada** en [npm](https://www.npmjs.com/package/@mataqque/sidebar): llega lista para usar y no hace falta que tu bundler procese TS/JSX de `node_modules`.
 
 ```bash
 yarn add @mataqque/sidebar --exact
