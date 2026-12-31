@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { cn } from '../lib/cn';
+import { isItemActive } from '../menu/active';
 import type { MenuItem } from '../menu/types';
 import { SidebarBadge } from './sidebarBadge';
 import { renderMenuIcon, SidebarChevron, SidebarText, SIDEBAR_FOCUS_CLASS, SIDEBAR_ICON_STROKE } from './primitives';
@@ -29,7 +30,10 @@ interface SidebarMenuGroupProps {
  * también al abrir hacía que cualquier grupo desplegado se leyera como activo.
  */
 export function SidebarMenuGroup({ item, isOpen, onToggle, isCollapsed, hasActiveChild, onSelect }: SidebarMenuGroupProps) {
-	const { chevron } = useSidebar();
+	const { chevron, currentPath } = useSidebar();
+	const children = item.children ?? [];
+	// El último que case: si casan dos, la marca tiene que llegar hasta el de más abajo.
+	const activeIndex = children.map(child => isItemActive(child, currentPath)).lastIndexOf(true);
 	const buttonRef = useRef<HTMLButtonElement>(null);
 	const [flyout, setFlyout] = useState<{ top: number; left: number } | null>(null);
 	const showFlyout = isCollapsed && isOpen && flyout !== null;
@@ -158,8 +162,16 @@ export function SidebarMenuGroup({ item, isOpen, onToggle, isCollapsed, hasActiv
 							su icono.
 						*/}
 						<ul className='ml-[1.75rem] mt-1 space-y-1 pb-1'>
-							{item.children?.map((child, index) => (
-								<SidebarMenuItem key={child.id} item={child} isCollapsed={false} isSubItem branch={index === (item.children?.length ?? 0) - 1 ? 'last' : 'middle'} onSelect={onSelect} />
+							{children.map((child, index) => (
+								<SidebarMenuItem
+									key={child.id}
+									item={child}
+									isCollapsed={false}
+									isSubItem
+									branch={index === children.length - 1 ? 'last' : 'middle'}
+									leadsToActive={index < activeIndex}
+									onSelect={onSelect}
+								/>
 							))}
 						</ul>
 					</div>

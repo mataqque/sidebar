@@ -14,6 +14,8 @@ interface SidebarMenuItemProps {
 	isSubItem?: boolean;
 	/** Solo en el acordeón: el tramo de árbol que lo une con su grupo. `last` lo cierra. */
 	branch?: 'middle' | 'last';
+	/** El hijo activo está por debajo de este: su tronco va en acento. */
+	leadsToActive?: boolean;
 	/** Se invoca al activar un item **sin** `href` (acción, no navegación). */
 	onSelect?: (item: MenuItem) => void;
 }
@@ -28,7 +30,7 @@ interface SidebarMenuItemProps {
  * con la guía del acordeón, se desalineaba en los sub-items —que ya van
  * indentados— y desaparecía justo cuando más falta hace, con el panel colapsado.
  */
-export function SidebarMenuItem({ item, isCollapsed, isSubItem = false, branch, onSelect }: SidebarMenuItemProps) {
+export function SidebarMenuItem({ item, isCollapsed, isSubItem = false, branch, leadsToActive = false, onSelect }: SidebarMenuItemProps) {
 	const { currentPath, navigation } = useSidebar();
 	const isActive = isItemActive(item, currentPath);
 
@@ -79,7 +81,7 @@ export function SidebarMenuItem({ item, isCollapsed, isSubItem = false, branch, 
 
 	return (
 		<li className={branch && 'relative'}>
-			{branch && <SidebarBranch isLast={branch === 'last'} isActive={isActive} />}
+			{branch && <SidebarBranch isLast={branch === 'last'} isActive={isActive} leadsToActive={leadsToActive} />}
 			{item.href ? (
 				<Link href={item.href} className={rowClasses} aria-current={isActive ? 'page' : undefined} title={isCollapsed ? item.label : undefined}>
 					{row}
