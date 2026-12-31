@@ -153,14 +153,13 @@ export function SidebarMenuGroup({ item, isOpen, onToggle, isCollapsed, hasActiv
 				>
 					<div className='overflow-hidden'>
 						{/*
-							Los hijos se agrupan solo por indentación y ritmo: sangría hasta la
-							columna del label del padre, filas más bajas que las de nivel raíz y
-							aire por encima y por debajo del bloque. Sin filete ni caja: en un
-							panel estrecho una línea vertical más es ruido, no estructura.
+							Los hijos van sangrados hasta la columna del label del padre, en filas más
+							bajas, y unidos a él por líneas de árbol (`SidebarBranch`), que bajan desde
+							su icono.
 						*/}
 						<ul className='ml-[1.75rem] mt-1 space-y-1 pb-1'>
-							{item.children?.map(child => (
-								<SidebarMenuItem key={child.id} item={child} isCollapsed={false} isSubItem onSelect={onSelect} />
+							{item.children?.map((child, index) => (
+								<SidebarMenuItem key={child.id} item={child} isCollapsed={false} isSubItem branch={index === (item.children?.length ?? 0) - 1 ? 'last' : 'middle'} onSelect={onSelect} />
 							))}
 						</ul>
 					</div>

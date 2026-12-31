@@ -202,7 +202,7 @@ Tokens principales, por familia:
 | Geometría | `--sb-width`, `--sb-width-collapsed`, `--sb-item-height`, `--sb-subitem-height`, `--sb-radius` |
 | Motion | `--sb-duration` (geometría), `--sb-duration-fast` (color y estado), `--sb-ease` |
 | Tipografía | `--sb-label-size`, `--sb-label-weight`, `--sb-label-weight-active`, `--sb-section-size` |
-| Superficies | `--sb-surface`, `--sb-border`, `--sb-separator`, `--sb-hover` |
+| Superficies | `--sb-surface`, `--sb-border`, `--sb-separator`, `--sb-hover`, `--sb-tree` (líneas del acordeón) |
 | Estado | `--sb-accent`, `--sb-accent-fg`, `--sb-active-bg`, `--sb-focus-bg` |
 | Texto | `--sb-fg`, `--sb-fg-muted` (iconos), `--sb-fg-subtle` (rótulos de sección) |
 

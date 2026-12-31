@@ -34,6 +34,8 @@
 	--sb-surface: #ffffff;
 	--sb-border: #e8e8ed;
 	--sb-separator: #ececed;
+	/* Líneas de árbol del acordeón: apagadas, pero por encima del separador, que no se verían. */
+	--sb-tree: #d4d4dc;
 	--sb-hover: rgb(236 72 153 / 0.06);
 
 	/* Acento (item activo). El fondo activo es opaco de verdad: a 0.05 de alpha
@@ -90,6 +92,8 @@
 	--sb-surface: #0f1420;
 	--sb-border: rgb(255 255 255 / 0.07);
 	--sb-separator: rgb(255 255 255 / 0.07);
+	/* Opaco: los tramos se pisan y con alfa se marcarían más donde coinciden dos. */
+	--sb-tree: #3f4459;
 	--sb-hover: rgb(255 255 255 / 0.055);
 
 	--sb-accent: #f472b6;

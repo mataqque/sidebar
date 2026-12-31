@@ -4,6 +4,7 @@ import { cn } from '../lib/cn';
 import { isItemActive } from '../menu/active';
 import type { MenuItem } from '../menu/types';
 import { SidebarBadge } from './sidebarBadge';
+import { SidebarBranch } from './sidebarBranch';
 import { renderMenuIcon, SidebarText, SIDEBAR_FOCUS_CLASS, SIDEBAR_ICON_STROKE } from './primitives';
 import { useSidebar } from './sidebarContext';
 
@@ -11,6 +12,8 @@ interface SidebarMenuItemProps {
 	item: MenuItem;
 	isCollapsed: boolean;
 	isSubItem?: boolean;
+	/** Solo en el acordeón: el tramo de árbol que lo une con su grupo. `last` lo cierra. */
+	branch?: 'middle' | 'last';
 	/** Se invoca al activar un item **sin** `href` (acción, no navegación). */
 	onSelect?: (item: MenuItem) => void;
 }
@@ -25,7 +28,7 @@ interface SidebarMenuItemProps {
  * con la guía del acordeón, se desalineaba en los sub-items —que ya van
  * indentados— y desaparecía justo cuando más falta hace, con el panel colapsado.
  */
-export function SidebarMenuItem({ item, isCollapsed, isSubItem = false, onSelect }: SidebarMenuItemProps) {
+export function SidebarMenuItem({ item, isCollapsed, isSubItem = false, branch, onSelect }: SidebarMenuItemProps) {
 	const { currentPath, navigation } = useSidebar();
 	const isActive = isItemActive(item, currentPath);
 
@@ -50,12 +53,11 @@ export function SidebarMenuItem({ item, isCollapsed, isSubItem = false, onSelect
 	const row = (
 		<>
 			{/*
-				Marca del hijo activo: barra corta pegada al borde de la fila. Un hijo
-				vive dentro de un bloque ya sangrado, y ahí la píldora sola se lee peor
-				que en un item de nivel raíz; la barra da el ancla vertical sin
-				encerrar la fila en un contorno.
+				Marca del hijo activo en el panel flotante: barra corta pegada al borde de la
+				fila. En el acordeón no va: allí la marca es su rama, en color de acento, y las
+				dos juntas se leían como un nudo al final del codo.
 			*/}
-			{isSubItem && isActive && (
+			{isSubItem && isActive && !branch && (
 				<span aria-hidden className='absolute bottom-1 left-0 top-1 w-[3px] rounded-full bg-[var(--sb-accent)]' />
 			)}
 			{renderMenuIcon(item.icon, iconClasses, { strokeWidth: SIDEBAR_ICON_STROKE })}
@@ -73,22 +75,20 @@ export function SidebarMenuItem({ item, isCollapsed, isSubItem = false, onSelect
 		</>
 	);
 
-	if (item.href) {
-		const { Link } = navigation;
-		return (
-			<li>
+	const { Link } = navigation;
+
+	return (
+		<li className={branch && 'relative'}>
+			{branch && <SidebarBranch isLast={branch === 'last'} isActive={isActive} />}
+			{item.href ? (
 				<Link href={item.href} className={rowClasses} aria-current={isActive ? 'page' : undefined} title={isCollapsed ? item.label : undefined}>
 					{row}
 				</Link>
-			</li>
-		);
-	}
-
-	return (
-		<li>
-			<button type='button' className={rowClasses} onClick={() => onSelect?.(item)} title={isCollapsed ? item.label : undefined}>
-				{row}
-			</button>
+			) : (
+				<button type='button' className={rowClasses} onClick={() => onSelect?.(item)} title={isCollapsed ? item.label : undefined}>
+					{row}
+				</button>
+			)}
 		</li>
 	);
 }
